@@ -1,0 +1,165 @@
+using System;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace MyCalculatorProject
+{
+    // This single file contains both the UI design and the Logic
+    public class CalculatorForm : Form
+    {
+        private TextBox txtScreen;
+        private double resultValue = 0;
+        private string operationPerformed = "";
+        private bool isOperationPerformed = false;
+
+        public CalculatorForm()
+        {
+            // Form Setup
+            this.Text = "Standard Calculator";
+            this.Size = new Size(300, 400);
+            this.StartPosition = FormStartPosition.CenterScreen;
+            this.FormBorderStyle = FormBorderStyle.FixedDialog;
+            this.MaximizeBox = false;
+
+            // Display Screen Setup
+            txtScreen = new TextBox();
+            txtScreen.Location = new Point(10, 10);
+            txtScreen.Size = new Size(260, 50);
+            txtScreen.Font = new Font("Arial", 18, FontStyle.Bold);
+            txtScreen.TextAlign = HorizontalAlignment.Right;
+            txtScreen.ReadOnly = true;
+            txtScreen.Text = "0";
+            this.Controls.Add(txtScreen);
+
+            // Buttons Creation
+            CreateButtons();
+        }
+
+        private void CreateButtons()
+        {
+            string[] buttons = { "7", "8", "9", "/", "4", "5", "6", "*", "1", "2", "3", "-", "0", ".", "C", "+", "=" };
+            int x = 10, y = 60;
+            int count = 0;
+
+            foreach (string btnText in buttons)
+            {
+                Button btn = new Button();
+                btn.Text = btnText;
+                btn.Font = new Font("Arial", 14, FontStyle.Bold);
+                btn.Size = new Size(60, 60);
+                btn.Location = new Point(x, y);
+
+                if (btnText == "=")
+                {
+                    // Make Equal button bigger
+                    btn.Size = new Size(260, 50); // Full width
+                    btn.Location = new Point(10, y);
+                    btn.BackColor = Color.LightBlue;
+                    btn.Click += new EventHandler(ButtonEqual_Click);
+                }
+                else if (btnText == "C")
+                {
+                    btn.BackColor = Color.OrangeRed;
+                    btn.ForeColor = Color.White;
+                    btn.Click += new EventHandler(ButtonClear_Click);
+                }
+                else if (btnText == "+" || btnText == "-" || btnText == "*" || btnText == "/")
+                {
+                    btn.Click += new EventHandler(Operator_Click);
+                }
+                else // Numbers and Decimal
+                {
+                    btn.Click += new EventHandler(ButtonNum_Click);
+                }
+
+                if (btnText != "=") 
+                {
+                    this.Controls.Add(btn);
+                    x += 65;
+                    count++;
+                    if (count % 4 == 0) // New row after 4 buttons
+                    {
+                        x = 10;
+                        y += 65;
+                    }
+                }
+                else
+                {
+                   this.Controls.Add(btn); // Add Equal button at the end
+                }
+            }
+        }
+
+        // --- Logic Events ---
+
+        private void ButtonNum_Click(object sender, EventArgs e)
+        {
+            if ((txtScreen.Text == "0") || (isOperationPerformed))
+                txtScreen.Clear();
+
+            isOperationPerformed = false;
+            Button btn = (Button)sender;
+
+            if (btn.Text == ".")
+            {
+                if (!txtScreen.Text.Contains("."))
+                    txtScreen.Text += btn.Text;
+            }
+            else
+            {
+                txtScreen.Text += btn.Text;
+            }
+        }
+
+        private void Operator_Click(object sender, EventArgs e)
+        {
+            Button btn = (Button)sender;
+            if (resultValue != 0)
+            {
+                PerformCalculation(); // Calculate previous first
+                operationPerformed = btn.Text;
+                isOperationPerformed = true;
+            }
+            else
+            {
+                operationPerformed = btn.Text;
+                resultValue = Double.Parse(txtScreen.Text);
+                isOperationPerformed = true;
+            }
+        }
+
+        private void ButtonClear_Click(object sender, EventArgs e)
+        {
+            txtScreen.Text = "0";
+            resultValue = 0;
+            operationPerformed = "";
+        }
+
+        private void ButtonEqual_Click(object sender, EventArgs e)
+        {
+            PerformCalculation();
+            operationPerformed = "";
+        }
+
+        private void PerformCalculation()
+        {
+            switch (operationPerformed)
+            {
+                case "+": txtScreen.Text = (resultValue + Double.Parse(txtScreen.Text)).ToString(); break;
+                case "-": txtScreen.Text = (resultValue - Double.Parse(txtScreen.Text)).ToString(); break;
+                case "*": txtScreen.Text = (resultValue * Double.Parse(txtScreen.Text)).ToString(); break;
+                case "/": txtScreen.Text = (resultValue / Double.Parse(txtScreen.Text)).ToString(); break;
+            }
+            resultValue = Double.Parse(txtScreen.Text);
+        }
+
+        // Main Entry Point
+        [STAThread]
+        static void Main()
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Application.Run(new CalculatorForm());
+        }
+    }
+}
